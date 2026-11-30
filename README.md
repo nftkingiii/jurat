@@ -6,7 +6,7 @@ A verifier asks "do you hold at least 250 USDC?". The holder answers with their 
 
 Built for [NEAR HACKATHON](https://nearhackathon.com), aimed at the Privacy & Private AI and Real-World Money tracks.
 
-> **Retired on 27 November 2026.** The hosted app is offline, and the statement contract on `juratapp.near` was deleted; its NEAR was returned to its owner. Seconds later, someone else registered the name `juratapp.near`, so that account is no longer Jurat's: don't send it requests or funds. The mainnet evidence below still stands in the chain's history (transactions on NearBlocks, attestations on OutLayer). Re-running `npm run check` on those proofs now fails the contract-code check, because the checker reads the contract's current code, which is gone.
+> **Retired on 27 November 2026.** The hosted app is offline, and the statement contract on `juratapp.near` was deleted; its NEAR was returned to its owner. Seconds later, someone else registered the name `juratapp.near`, so that account is no longer Jurat's: don't send it requests or funds. The mainnet evidence below still stands in the chain's history (transactions on NearBlocks, attestations on OutLayer). The checker reads the contract, and OutLayer's approved builds, as they stood in the block where each proof was recorded, so `npm run check` still verifies these proofs; a proof sent to the new owner's account would fail, because its code isn't Jurat's.
 
 ## The problem
 

@@ -13,14 +13,15 @@ export async function rpc<T = any>(method: string, params: unknown, url = RPC): 
   return body.result as T;
 }
 
-export async function view<T = any>(accountId: string, methodName: string, args: object): Promise<T> {
+/** A view call on current state, or on the state as of `blockId` (read from archival RPC). */
+export async function view<T = any>(accountId: string, methodName: string, args: object, blockId?: string): Promise<T> {
   const res = await rpc<{ result: number[] }>('query', {
     request_type: 'call_function',
-    finality: 'final',
+    ...(blockId ? { block_id: blockId } : { finality: 'final' }),
     account_id: accountId,
     method_name: methodName,
     args_base64: btoa(JSON.stringify(args)),
-  });
+  }, blockId ? ARCHIVAL_RPC : RPC);
   return JSON.parse(new TextDecoder().decode(Uint8Array.from(res.result)));
 }
 

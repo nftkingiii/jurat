@@ -32,4 +32,15 @@ describe('checkProof against mainnet', () => {
     expect(p.challenge?.text).toBe('jurat:juratapp.near:0:9621de585f01fbb0');
     expect(p.ok).toBe(true);
   }, 90_000);
+
+  // The Confirmed proof of a funded balance (challenge 2). juratapp.near was deleted on 2026-11-27 and its name
+  // re-registered by someone else, so this only passes if the contract is read as it stood when it recorded the proof.
+  it('still verifies the Confirmed proof after the contract was deleted', async () => {
+    const p = await checkProof('EPSQKGKGiudsv77ZeehCo75Cz1FUSRX27sjHCi9tLnJw', 'juratapp.near');
+    const failed = p.checks.filter((c) => !c.ok).map((c) => `${c.id}: ${c.detail}`);
+    expect(failed).toEqual([]);
+    expect(p.checks.find((c) => c.id === 'contract-code')?.detail).toContain('7AEdAAvC9nc856UEijAgfUzabJMdWtCSNhSSoFXExYEw');
+    expect(p.verdict).toBe('confirmed');
+    expect(p.ok).toBe(true);
+  }, 90_000);
 });

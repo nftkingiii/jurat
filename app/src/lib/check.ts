@@ -119,6 +119,17 @@ function requestEvent(tx: any): { requestId: number; input: string; wasmHash: st
   return null;
 }
 
+/** The highest block in which `executor` ran a receipt of this transaction (receipts are not listed in execution order). */
+async function latestBlock(tx: any, executor: string): Promise<string | null> {
+  const hashes = [...new Set<string>(tx.receipts_outcome.filter((r: any) => r.outcome.executor_id === executor).map((r: any) => r.block_hash))];
+  let best: { hash: string; height: number } | null = null;
+  for (const hash of hashes) {
+    const height = (await rpc<any>('block', { block_id: hash }, ARCHIVAL_RPC)).header.height;
+    if (!best || height > best.height) best = { hash, height };
+  }
+  return best?.hash ?? null;
+}
+
 async function blockTimeMs(blockHash: string): Promise<number> {
   const b = await rpc<any>('block', { block_id: blockHash }, ARCHIVAL_RPC);
   return Math.floor(Number(b.header.timestamp_nanosec) / 1e6);
@@ -173,10 +184,13 @@ export async function checkProof(txHash: string, sender: string, expected?: stri
   const ref = parseContractText(text);
   if (ref) {
     const known = CONTRACTS[ref.contract];
-    const deployed = known ? await codeHash(ref.contract).catch(() => '') : '';
+    // Read the contract as it stood when it recorded this proof (its last receipt in the transaction), not as it is
+    // today: a proof stays checkable after the contract is deleted or its name changes hands.
+    const recorded = await latestBlock(tx, ref.contract);
+    const deployed = known && recorded ? await codeHash(ref.contract, recorded).catch(() => '') : '';
     add('contract-code', 'Request lives on a published Jurat contract', !!known && deployed === known, `${ref.contract} (${deployed || 'unknown code'})`);
     add('contract-call', 'The proof went through that contract', tx.transaction.receiver_id === ref.contract, tx.transaction.receiver_id);
-    onChain = known ? await getChallenge(ref.contract, ref.id).catch(() => null) : null;
+    onChain = known && recorded ? await getChallenge(ref.contract, ref.id, recorded).catch(() => null) : null;
     if (onChain && onChain.challenge === text) challenge = toChallenge(onChain);
   } else {
     try {
@@ -228,7 +242,9 @@ export async function checkProof(txHash: string, sender: string, expected?: stri
     if (td) {
       add('debug', 'Enclave debug mode is off', (td.tdAttributes[0] & 1) === 0, '');
       const m = { mrtd: hex(td.mrTd), rtmr0: hex(td.rtMr0), rtmr1: hex(td.rtMr1), rtmr2: hex(td.rtMr2), rtmr3: hex(td.rtMr3) };
-      const approved = await view<boolean>(WORKER_REGISTER, 'is_measurements_approved', { measurements: m });
+      // Approved builds change over time; ask whether this one was approved when it settled the run.
+      const settled = await latestBlock(tx, OUTLAYER);
+      const approved = await view<boolean>(WORKER_REGISTER, 'is_measurements_approved', { measurements: m }, settled ?? undefined);
       add('build', 'Worker is an approved OutLayer build', approved && m.rtmr3 === a.worker_measurement, a.worker_measurement.slice(0, 16) + '…');
       add('binding', 'Quote signs this exact run', (await taskHash(a)) === hex(td.reportData.subarray(0, 32)), '');
     }

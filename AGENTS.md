@@ -2,7 +2,7 @@
 
 Jurat proves that a NEAR Confidential Intents balance is at least a threshold without revealing it. A program runs inside an OutLayer TDX enclave, logs in to NEAR Intents with the holder's signed empty intent, reads the balance and outputs only a verdict. The statement contract `juratapp.near` on mainnet records each verdict publicly.
 
-> **Retired on 27 November 2026.** The hosted app is offline, and the statement contract on `juratapp.near` was deleted; its NEAR was returned to its owner. Seconds later, someone else registered the name `juratapp.near`, so that account is no longer Jurat's: don't send it requests or funds. The mainnet evidence in README.md still stands in the chain's history (transactions on NearBlocks, attestations on OutLayer). Re-running `npm run check` on those proofs now fails the contract-code check, because the checker reads the contract's current code, which is gone.
+> **Retired on 27 November 2026.** The hosted app is offline, and the statement contract on `juratapp.near` was deleted; its NEAR was returned to its owner. Seconds later, someone else registered the name `juratapp.near`, so that account is no longer Jurat's: don't send it requests or funds. The mainnet evidence in README.md still stands in the chain's history (transactions on NearBlocks, attestations on OutLayer). The checker reads the contract, and OutLayer's approved builds, as they stood in the block where each proof was recorded, so `npm run check` still verifies these proofs; a proof sent to the new owner's account would fail, because its code isn't Jurat's.
 
 This file is for coding agents working in this repo and for agents that use Jurat. People should start with [README.md](README.md).
 

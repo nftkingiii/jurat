@@ -2,7 +2,7 @@
 // a public statement for every answer. A checker only trusts a contract whose
 // deployed code hash is one we published.
 
-import { RPC } from './config';
+import { ARCHIVAL_RPC, RPC } from './config';
 import { rpc, view } from './rpc';
 import type { Challenge } from './challenge';
 
@@ -52,8 +52,9 @@ export function parseContractText(text: string): { contract: string; id: string;
   return m ? { contract: m[1], id: m[2], nonce: m[3] } : null;
 }
 
-export async function getChallenge(contract: string, id: string): Promise<ContractChallenge | null> {
-  return view<ContractChallenge | null>(contract, 'get_challenge', { id });
+/** The challenge now, or as it stood at `blockId` (so a proof stays checkable after the contract is gone). */
+export async function getChallenge(contract: string, id: string, blockId?: string): Promise<ContractChallenge | null> {
+  return view<ContractChallenge | null>(contract, 'get_challenge', { id }, blockId);
 }
 
 /** The contract's challenge in the app's common shape. */
@@ -67,8 +68,11 @@ export function toChallenge(c: ContractChallenge): Challenge {
   };
 }
 
-export async function codeHash(account: string): Promise<string> {
-  const a = await rpc<{ code_hash: string }>('query', { request_type: 'view_account', finality: 'final', account_id: account }, RPC);
+/** The account's code hash now, or at `blockId` from archival RPC. */
+export async function codeHash(account: string, blockId?: string): Promise<string> {
+  const a = await rpc<{ code_hash: string }>('query',
+    { request_type: 'view_account', ...(blockId ? { block_id: blockId } : { finality: 'final' }), account_id: account },
+    blockId ? ARCHIVAL_RPC : RPC);
   return a.code_hash;
 }
 
